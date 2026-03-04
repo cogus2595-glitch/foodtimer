@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>채니의 스마트 라면 타이머</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #ffffff; color: #333; font-family: 'Pretendard', sans-serif; }
+        .orange-theme { color: #FF6B00; }
+        .bg-orange-theme { background-color: #FF6B00; }
+        .border-orange-theme { border-color: #FF6B00; }
+        .timer-display { font-size: 5rem; font-weight: 800; color: #FF6B00; }
+        .step-active { border-left: 4px solid #FF6B00; background-color: #FFF5EB; }
+        #boilingSound { display: none; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+<div class="max-w-6xl mx-auto p-4 flex flex-col md:flex-row gap-6">
+    <!-- 왼쪽: 설정창 -->
+    <aside class="w-full md:w-1/3 bg-white p-6 rounded-2xl shadow-lg border border-gray-100 h-fit">
+        <header class="mb-6">
+            <h1 class="text-2xl font-bold orange-theme">🍜 채니의 라면 타이머</h1>
+            <p class="text-sm text-gray-500">Developer: Chaeny</p>
+        </header>
+
+        <div class="space-y-4">
+            <!-- 언어 선택 -->
+            <div>
+                <label class="block text-sm font-semibold mb-1" id="label-lang">언어 선택 (Language)</label>
+                <select id="langSelect" class="w-full p-2 border rounded-md focus:ring-2 focus:ring-orange-400 outline-none">
+                    <option value="ko-KR">한국어 (Korean)</option>
+                    <option value="en-US">English</option>
+                    <option value="zh-CN">中文 (Chinese)</option>
+                    <option value="es-ES">Español</option>
+                    <option value="de-DE">Deutsch</option>
+                    <option value="ja-JP">日本語 (Japanese)</option>
+                    <option value="vi-VN">Tiếng Việt</option>
+                </select>
+            </div>
+
+            <!-- 라면 종류 -->
+            <div>
+                <label class="block text-sm font-semibold mb-1" id="label-ramen">라면 종류</label>
+                <select id="ramenType" class="w-full p-2 border rounded-md">
+                    <option value="shin">신라면 (550ml / 4분 30초)</option>
+                    <option value="neoguri">너구리 (550ml / 5분)</option>
+                    <option value="chapagetti">짜파게티 (600ml / 5분)</option>
+                    <option value="jjawang">짜왕 (포장기준)</option>
+                    <option value="anseong">안성탕면 (550ml / 4분 30초)</option>
+                    <option value="buldak">불닭볶음면 (600ml / 5분)</option>
+                    <option value="samyang">삼양라면 (550ml / 4분)</option>
+                    <option value="jin">진라면 (550ml / 4분)</option>
+                    <option value="bibim">비빔면 (3분)</option>
+                    <option value="wang">왕뚜껑 (3분~4분)</option>
+                </select>
+            </div>
+
+            <!-- 열원 선택 -->
+            <div>
+                <label class="block text-sm font-semibold mb-1" id="label-heat">가열 기구</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setHeat('gas')" id="btn-gas" class="p-2 border rounded-md bg-orange-theme text-white">가스레인지</button>
+                    <button onclick="setHeat('induction')" id="btn-induction" class="p-2 border rounded-md">인덕션</button>
+                </div>
+            </div>
+
+            <!-- 토핑 선택 -->
+            <div>
+                <label class="block text-sm font-semibold mb-1" id="label-topping">토핑 추가</label>
+                <div class="grid grid-cols-2 gap-2 text-sm">
+                    <label class="flex items-center gap-2 border p-2 rounded cursor-pointer">
+                        <input type="checkbox" value="ricecake" class="topping-check"> <span id="txt-ricecake">떡국떡</span>
+                    </label>
+                    <label class="flex items-center gap-2 border p-2 rounded cursor-pointer">
+                        <input type="checkbox" value="greenonion" class="topping-check"> <span id="txt-greenonion">파</span>
+                    </label>
+                    <label class="flex items-center gap-2 border p-2 rounded cursor-pointer">
+                        <input type="checkbox" value="cheese" class="topping-check"> <span id="txt-cheese">치즈</span>
+                    </label>
+                    <label class="flex items-center gap-2 border p-2 rounded cursor-pointer">
+                        <input type="checkbox" value="egg" id="eggCheck" class="topping-check"> <span id="txt-egg">계란</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 계란 상세 -->
+            <div id="eggDetail" class="hidden animate-pulse bg-orange-50 p-3 rounded-md">
+                <label class="block text-xs font-bold mb-1 orange-theme">계란 익힘 정도</label>
+                <select id="eggStyle" class="w-full text-sm p-1 border rounded">
+                    <option value="soft">반숙 (부드럽게)</option>
+                    <option value="hard">완숙 (단단하게)</option>
+                </select>
+            </div>
+
+            <!-- 소리 설정 -->
+            <div class="flex items-center justify-between p-2 border rounded-md">
+                <span class="text-sm font-semibold" id="label-sound">물 끓는 소리</span>
+                <input type="checkbox" id="soundToggle" class="w-5 h-5 accent-orange-500">
+            </div>
+
+            <button id="startBtn" class="w-full py-4 bg-orange-theme text-white font-bold rounded-xl shadow-lg hover:bg-orange-600 transition-all text-lg">
+                조리 시작하기
+            </button>
+        </div>
+    </aside>
+
+    <!-- 오른쪽: 타이머 및 현황 -->
+    <main class="flex-1 bg-white p-6 rounded-2xl shadow-lg border border-gray-100 flex flex-col">
+        <div class="flex justify-between items-center mb-6">
+            <h2 id="currentRamenTitle" class="text-xl font-bold">라면을 선택해 주세요</h2>
+            <span id="statusBadge" class="px-3 py-1 bg-gray-100 text-gray-500 rounded-full text-sm font-bold">대기중</span>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center py-10">
+            <div id="stepName" class="text-xl font-semibold mb-2 text-gray-600">준비 완료</div>
+            <div class="timer-display mb-8" id="timerDisplay">00:00</div>
+            
+            <div class="flex gap-4 w-full max-w-sm">
+                <button id="actionBtn" class="flex-1 py-3 bg-green-500 text-white font-bold rounded-lg hidden">시작</button>
+                <button id="nextBtn" class="flex-1 py-3 bg-blue-500 text-white font-bold rounded-lg hidden">다음 단계로</button>
+            </div>
+        </div>
+
+        <!-- 진행 순서 리스트 -->
+        <div id="stepList" class="mt-8 space-y-2">
+            <!-- Steps will be injected here -->
+        </div>
+    </main>
+</div>
+
+<!-- 오디오 요소 (보글보글 소리 - 가상 화이트노이즈 루프) -->
+<audio id="boilingAudio" loop>
+    <source src="https://assets.mixkit.co/active_storage/sfx/1113/1113-preview.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+    // 데이터 및 상태 관리
+    const ramenData = {
+        shin: { name: "신라면", water: 550, time: 270, recipe: "물 끓이기 -> 면/스프 넣기 -> 조리(계란/치즈 1분전)" },
+        neoguri: { name: "너구리", water: 550, time: 300, recipe: "다시마는 처음부터 -> 면/스프 넣기 -> 조리" },
+        chapagetti: { name: "짜파게티", water: 600, time: 300, recipe: "면 익히기 -> 물 버리기(8스푼 남김) -> 스프 비비기" },
+        jjawang: { name: "짜왕", water: 600, time: 300, recipe: "면 익히기 -> 물 버리기 -> 스프 비비기" },
+        anseong: { name: "안성탕면", water: 550, time: 270, recipe: "물 끓이기 -> 면/스프 넣기 -> 조리" },
+        buldak: { name: "불닭볶음면", water: 600, time: 300, recipe: "면 5분 익히기 -> 물 버리기 -> 액상스프 볶기" },
+        samyang: { name: "삼양라면", water: 550, time: 240, recipe: "물 끓이기 -> 면/스프 넣기 -> 조리" },
+        jin: { name: "진라면", water: 550, time: 240, recipe: "건더기 먼저 -> 물 끓으면 면/분말 넣고 4분" },
+        bibim: { name: "비빔면", water: 600, time: 180, recipe: "면 삶기 -> 찬물 헹구기 -> 비비기" },
+        wang: { name: "왕뚜껑", water: 400, time: 210, recipe: "끓는 물 붓기 -> 대기" }
+    };
+
+    const i18n = {
+        "ko-KR": { start: "시작", next: "다음 단계", boiling: "물 끓이기", cooking: "면 조리", finished: "조리 완료", add: "넣어주세요", msg_boil: "물을 올리고 끓기 시작하면 다음 버튼을 눌러주세요.", msg_end: "맛있는 라면이 완성되었습니다!", heat_gas: "가스레인지", heat_ind: "인덕션" },
+        "en-US": { start: "Start", next: "Next Step", boiling: "Boiling Water", cooking: "Cooking Noodles", finished: "Completed", add: "Add now", msg_boil: "Put water on and click Next when it boils.", msg_end: "Delicious ramen is ready!", heat_gas: "Gas Stove", heat_ind: "Induction" },
+        "zh-CN": { start: "开始", next: "下一步", boiling: "烧水", cooking: "煮面", finished: "烹饪完成", add: "请放入", msg_boil: "放水烧开后点击下一步。", msg_end: "美味的面做好了！", heat_gas: "瓦斯炉", heat_ind: "电磁炉" },
+        "ja-JP": { start: "開始", next: "次へ", boiling: "お湯を沸かす", cooking: "麺を茹でる", finished: "調理完了", add: "入れてください", msg_boil: "お湯を沸かし、沸騰したら次へを押してください。", msg_end: "美味しいラーメンの完成です！", heat_gas: "ガスコンロ", heat_ind: "IH" },
+        "es-ES": { start: "Comenzar", next: "Siguiente", boiling: "Hirviendo agua", cooking: "Cocinando fideos", finished: "Terminado", add: "Añadir", msg_boil: "Ponga el agua y haga clic en Siguiente cuando hierva.", msg_end: "¡El ramen está listo!", heat_gas: "Gas", heat_ind: "Inducción" },
+        "de-DE": { start: "Starten", next: "Nächster Schritt", boiling: "Wasser kochen", cooking: "Nudeln kochen", finished: "Fertig", add: "Hinzufügen", msg_boil: "Wasser aufsetzen und auf Weiter klicken, wenn es kocht.", msg_end: "Ramen ist fertig!", heat_gas: "Gasherd", heat_ind: "Induktion" },
+        "vi-VN": { start: "Bắt đầu", next: "Tiếp theo", boiling: "Đun nước", cooking: "Nấu mì", finished: "Hoàn thành", add: "Thêm vào", msg_boil: "Đun nước và nhấn Tiếp theo khi nước sôi.", msg_end: "Mì đã sẵn sàng!", heat_gas: "Bếp ga", heat_ind: "Bếp từ" }
+    };
+
+    let currentHeat = 'gas';
+    let timerInterval = null;
+    let timeLeft = 0;
+    let currentStepIdx = 0;
+    let steps = [];
+
+    // 가열 기구 선택
+    window.setHeat = (type) => {
+        currentHeat = type;
+        document.getElementById('btn-gas').className = type === 'gas' ? 'p-2 border rounded-md bg-orange-theme text-white' : 'p-2 border rounded-md';
+        document.getElementById('btn-induction').className = type === 'induction' ? 'p-2 border rounded-md bg-orange-theme text-white' : 'p-2 border rounded-md';
+    };
+
+    // 계란 체크 시 상세 옵션 표시
+    document.getElementById('eggCheck').addEventListener('change', (e) => {
+        document.getElementById('eggDetail').classList.toggle('hidden', !e.target.checked);
+    });
+
+    // TTS 기능 (이모지 제외)
+    function speak(text) {
+        const lang = document.getElementById('langSelect').value;
+        const cleanText = text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDE4F]/g, "");
+        const msg = new SpeechSynthesisUtterance(cleanText);
+        msg.lang = lang;
+        window.speechSynthesis.speak(msg);
+    }
+
+    // 타이머 시작 버튼
+    document.getElementById('startBtn').addEventListener('click', () => {
+        const ramenKey = document.getElementById('ramenType').value;
+        const ramen = ramenData[ramenKey];
+        const lang = document.getElementById('langSelect').value;
+        const langPack = i18n[lang];
+
+        document.getElementById('currentRamenTitle').innerText = ramen.name;
+        document.getElementById('statusBadge').innerText = "조리중";
+        document.getElementById('statusBadge').className = "px-3 py-1 bg-orange-100 orange-theme rounded-full text-sm font-bold";
+
+        // 단계 구성
+        steps = [];
+        // 1. 물 끓이기 (열원에 따른 차이)
+        const boilTime = currentHeat === 'gas' ? 180 : 300; // 가스 3분, 인덕션 5분 가정
+        steps.push({ name: langPack.boiling, time: boilTime, msg: langPack.msg_boil, autoNext: false });
+
+        // 2. 면 조리 시작
+        steps.push({ name: langPack.cooking, time: ramen.time, msg: `${ramen.name} ${langPack.add}`, autoNext: true });
+
+        // 3. 토핑 타이밍 (마지막 1분 전 등)
+        const toppings = Array.from(document.querySelectorAll('.topping-check:checked')).map(el => el.value);
+        if (toppings.length > 0) {
+            toppings.forEach(t => {
+                let addTime = 60; // 기본 1분 전
+                if (t === 'ricecake') addTime = 120; // 떡은 2분 전
+                if (t === 'egg') {
+                    const style = document.getElementById('eggStyle').value;
+                    addTime = style === 'soft' ? 45 : 90;
+                }
+                // 조리 중간에 알림을 주는 로직 (간소화를 위해 조리 단계 중에 음성으로만 안내하거나 별도 짧은 단계 추가 가능)
+                // 여기서는 조리 단계가 시작되고 특정 시점에 TTS로 알려주는 방식으로 처리
+            });
+        }
+
+        currentStepIdx = 0;
+        showStep(currentStepIdx);
+    });
+
+    function showStep(idx) {
+        clearInterval(timerInterval);
+        const step = steps[idx];
+        const lang = document.getElementById('langSelect').value;
+        const langPack = i18n[lang];
+
+        document.getElementById('stepName').innerText = step.name;
+        updateTimerDisplay(step.time);
+        timeLeft = step.time;
+
+        // UI 버튼 제어
+        document.getElementById('actionBtn').classList.remove('hidden');
+        document.getElementById('actionBtn').innerText = langPack.start;
+        document.getElementById('nextBtn').classList.add('hidden');
+
+        speak(`${step.name}. ${step.msg}`);
+
+        // 단계 리스트 업데이트
+        const listContainer = document.getElementById('stepList');
+        listContainer.innerHTML = steps.map((s, i) => `
+            <div class="p-3 rounded-lg border ${i === idx ? 'step-active shadow-sm' : 'bg-gray-50 opacity-50'} flex justify-between">
+                <span>${i + 1}. ${s.name}</span>
+                <span class="text-xs">${Math.floor(s.time/60)}:${(s.time%60).toString().padStart(2,'0')}</span>
+            </div>
+        `).join('');
+
+        // 물 끓이기 단계에서 소리 토글 가능
+        if (idx === 0 && document.getElementById('soundToggle').checked) {
+            document.getElementById('boilingAudio').play();
+        } else {
+            document.getElementById('boilingAudio').pause();
+        }
+    }
+
+    document.getElementById('actionBtn').addEventListener('click', () => {
+        startCountdown();
+        document.getElementById('actionBtn').classList.add('hidden');
+        document.getElementById('nextBtn').classList.remove('hidden');
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+        if (currentStepIdx < steps.length - 1) {
+            currentStepIdx++;
+            showStep(currentStepIdx);
+        } else {
+            finishCooking();
+        }
+    });
+
+    function startCountdown() {
+        clearInterval(timerInterval);
+ timerInterval = setInterval((()) => {
+ timeLeft--;
+ 갱신하다타이머 디스플레이(시간 왼쪽);
+            
+ // 토핑 타이밍 체크 (예시: 특정 시간 남았을 때 TTS)
+ 체크탑 경고(시간 왼쪽);
+
+ 만약 (timeLeft <= 0) {
+ clearInterval(타이머)간격);
+ 말하기("단계 완료"). 계속 진행해 주세요.");
+ }
+ }, 1000);
+ }
+
+ 함수 확인ToppingAlerts(시간) {
+ const lang = document.getElementById('langSelect').가치;
+ 구성 토핑 = Array.from(문서).쿼리SelectorAll(.top-check:checked').map(el => el.value);
+        
+ // 간단한 시점 안내
+ if (시간 === 120 & & 토핑.includes(' 떡')이 말하는 경우 (document.getElementById(txt-떡케이크).내부 텍스트 + " " + i18n[lang].추가);
+ if (시간 === 60 & & 토핑.includes('greenonion')가 말하는 경우 (document.getElementById('txt-greenonion').내부 텍스트 + " " + i18n[lang].추가);
+ if (시간 === 30 & & 토핑.includes('cheese') speak(document.getElementById('txt-치즈').내부 텍스트 + " " + i18n[lang].추가);
+        
+ 만약 (toppings.includes('egg') {
+ const style = document.getElementById('eggStyle').가치;
+ if (style === 'soft' & time === 45) speak (document.getElementById('txt-egg').내부 텍스트 + " " + i18n[lang].추가);
+ if (style === 'hard' & time === 90) speak (document.getElementById('txt-egg').내부 텍스트 + " " + i18n[lang].추가);
+ }
+ }
+
+ 함수 업데이트TimerDisplay(초) {
+ const m = Math.floor(초 / 60);
+ const s = 초 % 60;
+ document.getElementById('timerDisplay').내부 텍스트 = '${m.toString(.padStart(2, '0'))':${s.toString(.padStart(2, '0')}';
+ }
+
+ 함수 finishCooking() {
+ clearInterval(타이머)간격);
+ document.getElementById('끓는 오디오').() 일시 중지;
+ const lang = document.getElementById('langSelect').가치;
+ const langPack = i18n[lang];
+        
+ document.getElementById('stepName').innerText = langPack.finished;
+ document.getElementById('statusBadge').내부 텍스트 = "조리 완료";
+ document.getElementById('statusBadge').classname = "px-3 py-1 bg-green-100 text-green-600 around-full text-sm font-bold";
+ document.getElementById('nextBtn').classList.add('숨겨진');
+        
+ 말하기(langPack.msg_end);
+ }
+</script>
+</body>
+</html>
